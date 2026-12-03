@@ -1,0 +1,39 @@
+{
+  "propertyName": "Villaito Dago",
+  "shortName": "Villaito",
+  "pageTitle": "Sekitar Villaito Dago — Jelajahi Sekitar @villaito.dago",
+  "metaDescription": "Jelajahi berbagai tempat ngopi, bakmi, masakan Indonesia, dan restoran di sekitar Villaito Dago Bandung.",
+  "topBarText": "Di sekitar Villaito Dago ada apa aja ya?",
+  "igHandle": "@villaito.dago",
+  "igUrl": "https://www.instagram.com/villaito.dago/",
+  "whatsappNumber": "6281211888888",
+  "whatsappMessage": "Halo Villaito, saya mau booking dong!",
+  "bookingButtonText": "Booking Sekarang!",
+  "travelMode": "drive",
+  "vehicleIcon": "assets/icons/mobil.png",
+  "vehicleFacesLeft": true,
+  "colors": {
+    "primary": "#10332D",
+    "primaryDeep": "#0A2420",
+    "primarySoft": "#1B5248",
+    "primaryTint": "#E6F0ED",
+    "accent": "#BC832C",
+    "accentSoft": "#FBF2E1"
+  },
+  "filterGroups": [
+    { "id": "all", "label": "Semua" },
+    { "id": "kopi", "label": "Kopi", "cats": ["kopi", "yogurt"] },
+    { "id": "makan", "label": "Makan", "cats": ["masakan_indonesia", "masakan_internasional", "bakmi", "bubur", "dimsum", "sate", "kebab"] },
+    { "id": "kue", "label": "Kue & Jajan", "cats": ["kue", "roti", "jajanan"] },
+    { "id": "belanja", "label": "Belanja", "cats": ["belanja"] },
+    { "id": "taman", "label": "Taman", "cats": ["taman"] },
+    { "id": "masjid", "label": "Masjid", "cats": ["masjid"] },
+    { "id": "apotek", "label": "Apotek", "cats": ["apotek"] }
+  ],
+  "labelAnchorOverrides": {},
+  "routing": {
+    "mode": "drive",
+    "homeRequireStreet": "",
+    "patchTetanggaBandungOsm": false
+  }
+}

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Sekitar Villaito Dago — Jelajahi Sekitar @villaito.dago</title>
+  <meta name="description" content="Jelajahi berbagai tempat ngopi, bakmi, masakan Indonesia, dan restoran di sekitar Villaito Dago Bandung." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Corporate Top Bar + Filter Strip: slides up & hides when a POI is clicked, returns on Home -->
+  <header id="top-bar" class="top-bar" role="banner">
+    <div class="top-bar__inner">
+      <img src="assets/favicon.png" alt="Logo Villaito Dago" class="top-bar__logo" />
+      <h1 id="top-bar-text" class="top-bar__title">Di sekitar Villaito Dago ada apa aja ya?</h1>
+    </div>
+    <nav id="filter-bar" class="filter-bar" aria-label="Filter kategori tempat">
+      <div id="filter-chips" class="filter-chips"></div>
+    </nav>
+  </header>
+
+  <!-- Full-viewport Interactive SVG Map Stage -->
+  <main id="map-stage" class="map-stage" aria-label="Peta interaktif sekitar Villaito Dago">
+    <svg id="map-svg" class="map-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <filter id="yellow-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="4.5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <filter id="marker-shadow" x="-30%" y="-25%" width="160%" height="160%">
+          <feDropShadow dx="0" dy="3" stdDeviation="3.2" flood-color="#10332D" flood-opacity="0.24" />
+        </filter>
+        <filter id="walker-shadow" x="-35%" y="-25%" width="170%" height="170%">
+          <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#10332D" flood-opacity="0.34" />
+        </filter>
+      </defs>
+
+      <!-- World group transformed by smooth camera (pan + zoom) -->
+      <g id="map-world">
+        <!-- Base Canvas -->
+        <rect id="map-bg" x="-2400" y="-2400" width="6400" height="6400" fill="#EEF2F5" />
+
+        <!-- Minimalist Road Skeleton Layers (no street names, no generic landmarks) -->
+        <g id="roads-casing" stroke-linecap="round" stroke-linejoin="round" fill="none"></g>
+        <g id="roads-fill" stroke-linecap="round" stroke-linejoin="round" fill="none"></g>
+
+        <!-- Active Walking Route Layers -->
+        <g id="route-layer" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path id="route-preview" class="route-preview" d="" />
+          <path id="route-glow" class="route-glow" d="" filter="url(#yellow-glow)" />
+          <path id="route-main" class="route-main" d="" />
+          <path id="route-core" class="route-core" d="" />
+        </g>
+
+        <!-- Home Marker (@villaito.dago) -->
+        <g id="home-layer"></g>
+
+        <!-- POI Icons & Names -->
+        <g id="pois-layer"></g>
+
+        <!-- Dynamic Street Names (appear ABOVE dimmed POIs ONLY as vehicle passes each road) -->
+        <g id="street-labels-layer"></g>
+
+        <!-- Vehicle / Walker Sprite (mobil.png) -->
+        <g id="walker-layer" class="walker-group is-hidden" pointer-events="none">
+          <ellipse class="walker-ground-shadow" cx="0" cy="1.8" rx="9.5" ry="2.4" />
+          <g id="walker-bob">
+            <image id="walker-img" href="assets/icons/mobil.png" x="-13" y="-19" width="26" height="26" filter="url(#walker-shadow)" />
+          </g>
+        </g>
+      </g>
+    </svg>
+
+    <!-- Dimmed Click-Outside Overlay when POI Detail is Open -->
+    <div id="detail-backdrop" class="detail-backdrop" aria-hidden="true"></div>
+
+    <!-- Focused POI Detail Overlay (Zoomed Icon + Description + Distance + Google Maps Snippet) -->
+    <section id="poi-detail" class="poi-detail" aria-live="polite" aria-hidden="true">
+      <div class="poi-detail__content" id="poi-detail-content">
+        <!-- Zoomed-in POI Icon -->
+        <div class="poi-hero">
+          <div class="poi-hero__aura"></div>
+          <img id="detail-icon" class="poi-hero__img" src="" alt="" />
+        </div>
+
+        <!-- Info Card -->
+        <div class="poi-card" id="poi-card">
+          <div class="poi-card__badges">
+            <span id="detail-category" class="badge badge--category">Kopi</span>
+            <span id="detail-distance" class="badge badge--distance">0,5 km dari Villaito</span>
+          </div>
+
+          <h2 id="detail-name" class="poi-card__title">Nama POI</h2>
+          <p id="detail-desc" class="poi-card__desc">Deskripsi singkat lokasi.</p>
+
+          <!-- Clickable Google Maps Snippet Card (opens App on Mobile, Web on PC) -->
+          <a id="detail-gmaps-link" class="gmaps-snippet" href="#" target="_blank" rel="noopener noreferrer" aria-label="Buka lokasi di Google Maps">
+            <div class="gmaps-snippet__thumb-wrap">
+              <img id="detail-thumb" class="gmaps-snippet__thumb" src="" alt="" loading="lazy" />
+            </div>
+            <div class="gmaps-snippet__body">
+              <div id="detail-gmaps-title" class="gmaps-snippet__title">Place Name</div>
+              <div id="detail-gmaps-addr" class="gmaps-snippet__addr">Alamat lengkap di Bandung</div>
+              <div class="gmaps-snippet__domain">
+                <svg class="gmaps-pin-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 110-5 2.5 2.5 0 010 5z" fill="currentColor"/>
+                </svg>
+                <span id="detail-gmaps-domain">maps.google.com</span>
+                <span class="gmaps-snippet__arrow">↗</span>
+              </div>
+            </div>
+          </a>
+
+          <div id="detail-walk-note" class="poi-card__walk-note"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Corporate Status / Hint Pill -->
+    <div id="bottom-pill" class="bottom-pill" role="status" aria-live="polite">
+      <span class="bottom-pill__dot" id="bottom-pill-dot"></span>
+      <span id="bottom-pill-text">Ketuk ikon tempat untuk mulai menjelajah</span>
+    </div>
+
+    <!-- Floating Controls: Sound Toggle + WhatsApp Booking CTA (bottom-right) -->
+    <div class="floating-controls">
+      <div class="floating-controls__tools">
+        <button id="sound-btn" class="ctrl-btn ctrl-btn--icon" type="button" title="Matikan/Nyalakan efek suara" aria-label="Efek suara aktif" aria-pressed="true">
+          <svg id="sound-icon-on" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.18"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <svg id="sound-icon-off" class="is-hidden" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor" fill-opacity="0.18"/>
+            <line x1="23" y1="9" x2="17" y2="15" />
+            <line x1="17" y1="9" x2="23" y2="15" />
+          </svg>
+        </button>
+      </div>
+
+      <a
+        id="booking-cta"
+        class="booking-cta"
+        href="https://wa.me/6281211888888?text=Halo%20Villaito%2C%20saya%20mau%20booking%20dong!"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Booking Sekarang via WhatsApp"
+      >
+        <span class="booking-cta__wa-badge" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="19" height="19" fill="currentColor">
+            <path d="M16.002 3.2C8.943 3.2 3.2 8.943 3.2 16.002c0 2.256.59 4.458 1.71 6.397L3.1 29l6.773-1.776a12.75 12.75 0 0 0 6.129 1.564h.005c7.057 0 12.798-5.743 12.798-12.786 0-3.417-1.331-6.629-3.748-9.046A12.712 12.712 0 0 0 16.002 3.2zm0 23.432h-.004a10.6 10.6 0 0 1-5.405-1.48l-.388-.23-4.019 1.054 1.073-3.918-.252-.402a10.577 10.577 0 0 1-1.622-5.654c0-5.854 4.763-10.617 10.621-10.617 2.836 0 5.502 1.105 7.506 3.111a10.553 10.553 0 0 1 3.109 7.51c-.002 5.855-4.766 10.626-10.619 10.626zm5.826-7.953c-.319-.16-1.889-.932-2.182-1.038-.293-.107-.506-.16-.719.16-.213.319-.825 1.038-1.012 1.251-.186.213-.373.24-.692.08-.319-.16-1.348-.497-2.568-1.585-.949-.846-1.59-1.891-1.777-2.21-.186-.319-.02-.492.14-.651.144-.143.319-.373.479-.559.16-.186.213-.319.32-.532.106-.213.053-.399-.027-.559-.08-.16-.719-1.73-.985-2.37-.259-.622-.523-.538-.719-.548l-.612-.011c-.213 0-.559.08-.852.399-.293.32-1.118 1.092-1.118 2.663s1.145 3.09 1.304 3.303c.16.213 2.253 3.44 5.458 4.824.762.329 1.357.526 1.821.673.765.243 1.462.209 2.012.127.614-.092 1.889-.772 2.155-1.518.266-.746.266-1.385.186-1.518-.08-.133-.293-.213-.612-.373z"/>
+          </svg>
+        </span>
+        <span class="booking-cta__text">Booking Sekarang!</span>
+      </a>
+    </div>
+  </main>
+
+  <script src="data/map-data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
